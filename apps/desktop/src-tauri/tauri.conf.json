@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "desktop",
+  "productName": "AI Foundry",
   "version": "0.1.0",
   "identifier": "com.aifoundry.desktop",
   "build": {
@@ -12,13 +12,16 @@
   "app": {
     "windows": [
       {
-        "title": "desktop",
-        "width": 800,
-        "height": 600
+        "title": "AI Foundry",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 960,
+        "minHeight": 640
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; base-uri 'self'; object-src 'none'; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:8765; img-src 'self' asset: http://asset.localhost blob: data:; font-src 'self' data:; style-src 'self'",
+      "devCsp": "default-src 'self'; base-uri 'self'; object-src 'none'; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:8765 ws://localhost:1421; img-src 'self' asset: http://asset.localhost blob: data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'"
     }
   },
   "bundle": {

@@ -5,19 +5,26 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from foundry_core import __version__
+
 router = APIRouter()
 
 
 class HealthResponse(BaseModel):
-    """Health status response."""
+    """Core health response contract."""
 
     status: Literal["ok"] = "ok"
     service: str = "foundry-core"
-    version: str = "0.1.0"
+    version: str = __version__
 
 
-@router.get("/health", response_model=HealthResponse, tags=["system"])
+@router.get(
+    "/health",
+    response_model=HealthResponse,
+    summary="Check Core health",
+    tags=["system"],
+)
 async def get_health() -> HealthResponse:
-    """Return the current Core API health status."""
+    """Return the Core service health status."""
 
     return HealthResponse()

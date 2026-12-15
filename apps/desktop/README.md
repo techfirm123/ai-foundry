@@ -1,7 +1,46 @@
-# Tauri + React + Typescript
+# AI Foundry Desktop
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+The desktop engineering workspace for AI Foundry.
 
-## Recommended IDE Setup
+## Technology
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+- Tauri 2
+- Rust
+- React
+- TypeScript
+- Vite
+
+## Responsibilities
+
+- AI engineering workspace UI
+- Model Laboratory interface
+- Agent Laboratory interface
+- Context and memory interface
+- Workflow and observability interface
+- Foundry Core process management
+
+## Development
+
+From the repository root:
+
+    pnpm install
+    pnpm desktop:dev
+
+## Type checking
+
+    pnpm desktop:typecheck
+
+## Frontend build
+
+    pnpm desktop:web:build
+
+## Native application build
+
+    pnpm desktop:build
+
+## Architecture
+
+The desktop application owns the user interface and native desktop
+integration.
+
+AI execution and domain logic belong in Foundry Core.
