@@ -1,7 +1,7 @@
 """Tests for application settings."""
 
 import pytest
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from foundry_core.config.settings import Settings
 
@@ -18,6 +18,7 @@ def clean_foundry_environment(
         "FOUNDRY_HOST",
         "FOUNDRY_PORT",
         "FOUNDRY_LOG_LEVEL",
+        "FOUNDRY_RUNTIME_TOKEN",
     )
 
     for variable in variables:
@@ -34,6 +35,7 @@ def test_default_settings_are_valid() -> None:
     assert settings.host == "127.0.0.1"
     assert settings.port == 8765
     assert settings.log_level == "INFO"
+    assert settings.runtime_token is None
 
 
 def test_environment_variables_override_defaults(
@@ -43,11 +45,14 @@ def test_environment_variables_override_defaults(
 
     monkeypatch.setenv("FOUNDRY_PORT", "9876")
     monkeypatch.setenv("FOUNDRY_LOG_LEVEL", "DEBUG")
+    monkeypatch.setenv("FOUNDRY_RUNTIME_TOKEN", "environment-token")
 
     settings = Settings(_env_file=None)
 
     assert settings.port == 9876
     assert settings.log_level == "DEBUG"
+    assert settings.runtime_token is not None
+    assert settings.runtime_token.get_secret_value() == "environment-token"
 
 
 def test_non_loopback_host_is_rejected() -> None:
@@ -62,3 +67,40 @@ def test_invalid_port_is_rejected() -> None:
 
     with pytest.raises(ValidationError):
         Settings(_env_file=None, port=70000)
+
+
+def test_empty_runtime_token_is_rejected() -> None:
+    """Empty authentication tokens must not be accepted."""
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, runtime_token=SecretStr("   "))
+
+
+def test_production_requires_runtime_token() -> None:
+    """Production configuration requires authentication."""
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, environment="production")
+
+
+def test_production_accepts_runtime_token() -> None:
+    """Production configuration works when authentication is configured."""
+
+    settings = Settings(
+        _env_file=None,
+        environment="production",
+        runtime_token="production-test-token",
+    )
+
+    assert settings.runtime_token is not None
+
+
+def test_runtime_token_is_hidden_from_settings_repr() -> None:
+    """Settings representation must not expose the runtime token."""
+
+    settings = Settings(
+        _env_file=None,
+        runtime_token="very-secret-token",
+    )
+
+    assert "very-secret-token" not in repr(settings)

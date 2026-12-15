@@ -1,3 +1,8 @@
+import { useEffect, useState } from "react";
+import {
+  getCoreRuntimeStatus,
+  type CoreRuntimeStatus,
+} from "./lib/core-runtime";
 import "./App.css";
 
 const modules = [
@@ -45,7 +50,120 @@ const modules = [
   },
 ];
 
+type RuntimeVisualState =
+  | CoreRuntimeStatus["state"]
+  | "checking"
+  | "unavailable";
+
+const runtimeLabels: Record<RuntimeVisualState, string> = {
+  running: "RUNNING",
+  stopped: "STOPPED",
+  degraded: "DEGRADED",
+  checking: "CHECKING",
+  unavailable: "UNAVAILABLE",
+};
+
+const runtimeHeadlines: Record<RuntimeVisualState, string> = {
+  running: "Core runtime is active",
+  stopped: "Core runtime is stopped",
+  degraded: "Core runtime needs attention",
+  checking: "Checking Core runtime",
+  unavailable: "Runtime status unavailable",
+};
+
+const runtimeBadgeStyles: Record<
+  RuntimeVisualState,
+  { borderColor: string; color: string; backgroundColor: string }
+> = {
+  running: {
+    borderColor: "#cde9db",
+    color: "#287653",
+    backgroundColor: "#f4fbf7",
+  },
+  stopped: {
+    borderColor: "#dedfe5",
+    color: "#737987",
+    backgroundColor: "#f7f7f9",
+  },
+  degraded: {
+    borderColor: "#f0dfbd",
+    color: "#98621e",
+    backgroundColor: "#fff9ee",
+  },
+  checking: {
+    borderColor: "#dedcf0",
+    color: "#77709e",
+    backgroundColor: "#f9f8ff",
+  },
+  unavailable: {
+    borderColor: "#f0dfbd",
+    color: "#98621e",
+    backgroundColor: "#fff9ee",
+  },
+};
+
+const runtimeDotColors: Record<RuntimeVisualState, string> = {
+  running: "#279968",
+  stopped: "#9599a5",
+  degraded: "#c2873a",
+  checking: "#8b83da",
+  unavailable: "#c2873a",
+};
+
 function App() {
+  const [coreStatus, setCoreStatus] =
+    useState<CoreRuntimeStatus | null>(null);
+
+  const [statusUnavailable, setStatusUnavailable] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let timer: number | undefined;
+
+    const refreshStatus = async () => {
+      try {
+        const status = await getCoreRuntimeStatus();
+
+        if (!active) {
+          return;
+        }
+
+        setCoreStatus(status);
+        setStatusUnavailable(false);
+      } catch {
+        if (!active) {
+          return;
+        }
+
+        setStatusUnavailable(true);
+      } finally {
+        if (active) {
+          timer = window.setTimeout(() => {
+            void refreshStatus();
+          }, 5000);
+        }
+      }
+    };
+
+    void refreshStatus();
+
+    return () => {
+      active = false;
+
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+      }
+    };
+  }, []);
+
+  const runtimeVisualState: RuntimeVisualState = statusUnavailable
+    ? "unavailable"
+    : (coreStatus?.state ?? "checking");
+
+  const runtimeMessage = statusUnavailable
+    ? "Unable to retrieve runtime status from the desktop application."
+    : (coreStatus?.message ?? "Checking the managed local runtime.");
+
   return (
     <main className="foundry-shell">
       <aside className="sidebar">
@@ -170,15 +288,31 @@ function App() {
 
           <section className="runtime-panel">
             <div className="runtime-icon">⌘</div>
+
             <div className="runtime-copy">
               <span className="runtime-label">FOUNDRY CORE</span>
-              <strong>Independent runtime foundation</strong>
-              <p>
-                The Core API is being established as a separately executable
-                local service. Desktop integration comes next.
-              </p>
+              <strong>{runtimeHeadlines[runtimeVisualState]}</strong>
+              <p>{runtimeMessage}</p>
             </div>
-            <span className="runtime-state">NOT CONNECTED</span>
+
+            <span
+              className="runtime-state"
+              style={runtimeBadgeStyles[runtimeVisualState]}
+              aria-live="polite"
+            >
+              <span
+                aria-hidden="true"
+                style={{
+                  display: "inline-block",
+                  width: 6,
+                  height: 6,
+                  marginRight: 7,
+                  borderRadius: "50%",
+                  backgroundColor: runtimeDotColors[runtimeVisualState],
+                }}
+              />
+              {runtimeLabels[runtimeVisualState]}
+            </span>
           </section>
 
           <footer className="workspace-footer">
