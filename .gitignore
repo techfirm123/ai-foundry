@@ -40,3 +40,14 @@ logs/
 
 # IDE
 .idea/
+
+# Foundry Core packaging output
+/services/core/build/
+/services/core/dist/
+/services/core/*.spec
+
+# Tauri-generated sidecars
+/apps/desktop/src-tauri/binaries/foundry-core-*
+
+# Generated Foundry Core sidecars
+/apps/desktop/src-tauri/binaries/foundry-core-*

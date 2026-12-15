@@ -16,6 +16,9 @@ dependencies = [
 foundry-core = "foundry_core.__main__:main"
 
 [dependency-groups]
+build = [
+    "pyinstaller==6.22.3",
+]
 dev = [
     "httpx2>=2.18,<3.0",
     "mypy>=1.13,<2.0",

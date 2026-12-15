@@ -10,7 +10,13 @@ from foundry_core.main import create_app
 def test_health_endpoint_returns_successful_response() -> None:
     """Health endpoint returns the expected service information."""
 
-    application = create_app(Settings(_env_file=None, environment="test"))
+    application = create_app(
+        Settings(
+            _env_file=None,
+            environment="test",
+            runtime_token=None,
+        )
+    )
 
     with TestClient(application) as client:
         response = client.get("/api/v1/health")
@@ -26,7 +32,13 @@ def test_health_endpoint_returns_successful_response() -> None:
 def test_openapi_documentation_is_available() -> None:
     """OpenAPI documentation is available."""
 
-    application = create_app(Settings(_env_file=None, environment="test"))
+    application = create_app(
+        Settings(
+            _env_file=None,
+            environment="test",
+            runtime_token=None,
+        )
+    )
 
     with TestClient(application) as client:
         response = client.get("/openapi.json")
@@ -43,6 +55,7 @@ def test_application_uses_injected_settings() -> None:
         _env_file=None,
         app_name="Foundry Test Instance",
         environment="test",
+        runtime_token=None,
     )
 
     application = create_app(settings)
