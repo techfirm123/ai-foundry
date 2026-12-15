@@ -1,0 +1,16 @@
+{
+  "name": "ai-foundry",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24 <25",
+    "pnpm": ">=11"
+  },
+  "scripts": {
+    "desktop:dev": "pnpm --filter @foundry/desktop exec tauri dev",
+    "desktop:typecheck": "pnpm --filter @foundry/desktop exec tsc --noEmit",
+    "desktop:web:build": "pnpm --filter @foundry/desktop build",
+    "desktop:build": "pnpm --filter @foundry/desktop exec tauri build"
+  }
+}
