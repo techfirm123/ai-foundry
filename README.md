@@ -2,16 +2,16 @@
 
 A personal, local-first AI engineering platform.
 
+**Build anything. Understand everything.**
+
 ## Vision
 
 AI Foundry provides a reusable engineering foundation for understanding,
 experimenting with and building intelligent applications.
 
-**Build anything. Understand everything.**
-
 ## Architecture
 
-- `apps/desktop` — Tauri desktop application.
+- `apps/desktop` — Tauri desktop engineering workspace.
 - `services/core` — Python AI runtime.
 - `packages` — Shared packages when justified.
 - `docs` — Architecture, decisions and development documentation.
@@ -28,31 +28,24 @@ experimenting with and building intelligent applications.
 - pnpm
 - uv
 
-## Development
+## Development Requirements
 
-### Desktop
+- Node.js 24
+- pnpm 11
+- Rust stable
+- Python 3.13
+- uv
 
-Install dependencies from the repository root:
+Docker is not required.
+
+## Desktop Development
+
+From the repository root:
 
     pnpm install
-
-Run the desktop application:
-
     pnpm desktop:dev
 
-### Core
-
-    cd services/core
-    uv python pin 3.13
-    uv sync --all-groups
-
-Start Core:
-
-    uv run uvicorn foundry_core.main:app --reload --host 127.0.0.1 --port 8765
-
-### Testing
-
-Frontend type checking:
+Type checking:
 
     pnpm desktop:typecheck
 
@@ -60,24 +53,57 @@ Frontend production build:
 
     pnpm desktop:web:build
 
-Core tests:
+Native build:
+
+    pnpm desktop:build
+
+## Core Development
 
     cd services/core
+
+    uv python install 3.13
+    uv python pin 3.13
+    uv sync --all-groups
+
+Start Core:
+
+    uv run foundry-core
+
+Health endpoint:
+
+    http://127.0.0.1:8765/api/v1/health
+
+API documentation:
+
+    http://127.0.0.1:8765/docs
+
+## Core Testing
+
+From services/core:
+
+    uv run ruff check .
+    uv run ruff format --check .
+    uv run mypy
     uv run pytest
+    uv build
 
-Rust tests:
+## Rust Validation
 
-    cd apps/desktop/src-tauri
+From apps/desktop/src-tauri:
+
+    cargo fmt --all -- --check
+    cargo clippy --all-targets --all-features -- -D warnings
     cargo test
 
-## Current milestone
-
-FND-001 — Engineering Foundation
-
-## Product principles
+## Product Principles
 
 - Personal-first.
 - Local-first.
 - Production-oriented.
 - Modular without premature abstraction.
+- Strong engineering and security practices.
 - Independent applications must not depend on Foundry to operate.
+
+## Current Milestone
+
+FND-001 — Engineering Foundation and Hardening.

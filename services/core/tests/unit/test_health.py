@@ -1,29 +1,50 @@
-"""Tests for the Foundry Core health endpoint."""
+"""Tests for the health API."""
 
 from fastapi.testclient import TestClient
 
-from foundry_core.main import app
-
-client = TestClient(app)
+from foundry_core import __version__
+from foundry_core.config.settings import Settings
+from foundry_core.main import create_app
 
 
 def test_health_endpoint_returns_successful_response() -> None:
-    """The health endpoint should return a successful health response."""
+    """Health endpoint returns the expected service information."""
 
-    response = client.get("/api/v1/health")
+    application = create_app(Settings(_env_file=None, environment="test"))
+
+    with TestClient(application) as client:
+        response = client.get("/api/v1/health")
 
     assert response.status_code == 200
     assert response.json() == {
         "status": "ok",
         "service": "foundry-core",
-        "version": "0.1.0",
+        "version": __version__,
     }
 
 
 def test_openapi_documentation_is_available() -> None:
-    """The OpenAPI schema should be accessible."""
+    """OpenAPI documentation is available."""
 
-    response = client.get("/openapi.json")
+    application = create_app(Settings(_env_file=None, environment="test"))
+
+    with TestClient(application) as client:
+        response = client.get("/openapi.json")
 
     assert response.status_code == 200
     assert response.json()["info"]["title"] == "AI Foundry Core"
+    assert response.json()["info"]["version"] == __version__
+
+
+def test_application_uses_injected_settings() -> None:
+    """Application factory accepts explicit configuration."""
+
+    settings = Settings(
+        _env_file=None,
+        app_name="Foundry Test Instance",
+        environment="test",
+    )
+
+    application = create_app(settings)
+
+    assert application.title == "Foundry Test Instance"

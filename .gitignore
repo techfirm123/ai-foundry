@@ -12,6 +12,7 @@ node_modules/
 .pnpm-store/
 dist/
 coverage/
+*.tsbuildinfo
 
 # Rust
 target/
@@ -25,6 +26,10 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 .hypothesis/
+*.egg-info/
+build/
+htmlcov/
+.coverage
 
 # Application data
 *.sqlite

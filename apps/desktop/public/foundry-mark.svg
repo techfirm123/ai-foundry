@@ -1,0 +1,29 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 64 64"
+  fill="none"
+>
+  <defs>
+    <linearGradient id="foundry-gradient" x1="8" y1="8" x2="56" y2="56">
+      <stop offset="0%" stop-color="#9188FF"/>
+      <stop offset="100%" stop-color="#5146B8"/>
+    </linearGradient>
+  </defs>
+
+  <rect
+    x="2"
+    y="2"
+    width="60"
+    height="60"
+    rx="16"
+    fill="#171A23"
+  />
+
+  <path
+    d="M43 16H29C21.82 16 17 20.82 17 28V48H25V37H40V30H25V28C25 24.8 26.8 23 30 23H43V16Z"
+    fill="url(#foundry-gradient)"
+  />
+
+  <circle cx="46" cy="44" r="5" fill="#8F85F5"/>
+  <circle cx="46" cy="44" r="2" fill="#FFFFFF"/>
+</svg>

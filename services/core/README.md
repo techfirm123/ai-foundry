@@ -1,6 +1,6 @@
 # Foundry Core
 
-Foundry Core is the local AI runtime powering AI Foundry.
+Foundry Core is the local-first AI runtime powering AI Foundry.
 
 ## Responsibilities
 
@@ -17,7 +17,8 @@ Foundry Core is the local AI runtime powering AI Foundry.
 - Python 3.13
 - FastAPI
 - Pydantic
-- SQLite (introduced in a later milestone)
+- Pydantic Settings
+- Uvicorn
 
 ## Requirements
 
@@ -28,24 +29,40 @@ Foundry Core is the local AI runtime powering AI Foundry.
 
 From this directory:
 
+    uv python install 3.13
     uv python pin 3.13
     uv sync --all-groups
 
+## Configuration
+
+Configuration is loaded from environment variables
+or the local .env file.
+
+All environment variables use the FOUNDRY_ prefix.
+
+See .env.example for available settings.
+
+Core binds exclusively to 127.0.0.1.
+
 ## Development
 
-Start the API:
+Start Core:
 
-    uv run uvicorn foundry_core.main:app --reload --host 127.0.0.1 --port 8765
+    uv run foundry-core
 
-API documentation:
+Default address:
 
-    http://127.0.0.1:8765/docs
+    http://127.0.0.1:8765
 
 Health endpoint:
 
     http://127.0.0.1:8765/api/v1/health
 
-## Tests
+API documentation:
+
+    http://127.0.0.1:8765/docs
+
+## Testing
 
     uv run pytest
 
@@ -54,3 +71,15 @@ Health endpoint:
     uv run ruff check .
     uv run ruff format --check .
     uv run mypy
+
+## Building
+
+    uv build
+
+## Architecture
+
+- api: HTTP delivery layer
+- config: typed application configuration
+- observability: structured logging
+- main.py: application composition
+- __main__.py: executable entry point

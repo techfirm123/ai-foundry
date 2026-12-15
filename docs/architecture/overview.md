@@ -12,7 +12,7 @@ Technology:
 
 Responsibilities:
 - Engineering workspace UI
-- Application configuration
+- Desktop configuration
 - Core process lifecycle
 - Desktop-native capabilities
 
@@ -22,6 +22,7 @@ Technology:
 - Python 3.13
 - FastAPI
 - Pydantic
+- Uvicorn
 
 Responsibilities:
 - Model execution
@@ -29,13 +30,13 @@ Responsibilities:
 - Context and memory
 - Tool execution
 - Workflow orchestration
-- Observability
+- Execution observability
 
 ### Persistence
 
 SQLite will be introduced when persistent application state is needed.
 
-Database access will remain behind repository and application boundaries.
+Database access will remain behind repository boundaries.
 
 ### Model Providers
 
@@ -49,11 +50,14 @@ Future providers:
 
 ## 2. Communication
 
-Desktop and Core will communicate over authenticated localhost HTTP.
+Desktop and Core communicate over localhost HTTP.
 
-Server-Sent Events will be used for streaming responses.
+Server-Sent Events will be used for inference streaming.
 
-Core will bind exclusively to loopback.
+Core binds exclusively to 127.0.0.1.
+
+Desktop-Core authentication and process lifecycle
+will be implemented in FND-002.
 
 ## 3. Architectural Boundaries
 
@@ -64,7 +68,15 @@ Core will bind exclusively to loopback.
 - Tool execution must have explicit security boundaries.
 - Independent applications must not depend on Foundry's runtime.
 
-## 4. Initial Runtime
+## 4. Security
+
+- Core binds to loopback only.
+- Desktop WebView uses a restrictive Content Security Policy.
+- Secrets must never be committed.
+- External tool execution requires explicit permissions.
+- Desktop-Core authentication is implemented in FND-002.
+
+## 5. Runtime
 
 Development:
 - Vite development server.
@@ -75,12 +87,19 @@ Production:
 - Packaged Tauri desktop application.
 - Separately packaged Core executable managed by Desktop.
 
-Production process management will be implemented in FND-002.
-
-## 5. Current Implementation Status
+## 6. Implementation Status
 
 FND-001:
 - Desktop foundation.
 - Core foundation.
-- API health endpoint.
-- Initial automated tests.
+- Typed configuration.
+- Structured logging.
+- Health API.
+- Automated tests.
+- Development and build tooling.
+
+FND-002:
+- Desktop-Core process lifecycle.
+- Authentication.
+- Health monitoring.
+- Graceful shutdown.

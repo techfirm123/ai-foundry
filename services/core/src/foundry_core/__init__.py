@@ -1,1 +1,3 @@
-"""AI Foundry Core runtime."""
+"""AI Foundry Core package."""
+
+__version__ = "0.1.0"
