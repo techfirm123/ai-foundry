@@ -8,9 +8,11 @@ from fastapi import FastAPI
 
 from foundry_core import __version__
 from foundry_core.api.routes.health import router as health_router
+from foundry_core.api.routes.providers import router as providers_router
 from foundry_core.api.security import RuntimeAuthenticationMiddleware
 from foundry_core.config.settings import Settings, get_settings
 from foundry_core.observability.logging import configure_logging
+from foundry_core.providers.ollama import OllamaProvider
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +31,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         """Manage application startup and shutdown."""
 
         logger.info(
@@ -58,6 +60,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
 
+    application.state.ollama_provider = OllamaProvider(
+        base_url=resolved_settings.ollama_base_url,
+    )
+
     application.add_middleware(
         RuntimeAuthenticationMiddleware,
         token=runtime_token,
@@ -65,6 +71,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application.include_router(
         health_router,
+        prefix="/api/v1",
+    )
+
+    application.include_router(
+        providers_router,
         prefix="/api/v1",
     )
 

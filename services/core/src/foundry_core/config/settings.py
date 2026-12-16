@@ -1,9 +1,11 @@
 """Typed application settings."""
 
+import ipaddress
 import sys
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -11,6 +13,38 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 CORE_ROOT = Path(__file__).resolve().parents[3]
+
+
+def validate_loopback_url(value: str) -> str:
+    """Allow only HTTP URLs pointing to a loopback address."""
+
+    try:
+        parsed = urlsplit(value)
+        hostname = parsed.hostname
+
+        if (
+            parsed.scheme != "http"
+            or hostname is None
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.path not in ("", "/")
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError
+
+        if hostname.casefold() != "localhost":
+            if not ipaddress.ip_address(hostname).is_loopback:
+                raise ValueError
+
+        _ = parsed.port
+
+    except ValueError as error:
+        raise ValueError(
+            "Ollama URL must be an HTTP loopback URL, such as http://127.0.0.1:11434"
+        ) from error
+
+    return value.rstrip("/")
 
 
 class Settings(BaseSettings):
@@ -35,6 +69,15 @@ class Settings(BaseSettings):
     log_level: LogLevel = "INFO"
 
     runtime_token: SecretStr | None = Field(default=None, repr=False)
+
+    ollama_base_url: str = "http://127.0.0.1:11434"
+
+    @field_validator("ollama_base_url")
+    @classmethod
+    def validate_ollama_base_url(cls, value: str) -> str:
+        """Prevent non-loopback provider endpoints."""
+
+        return validate_loopback_url(value)
 
     @field_validator("runtime_token")
     @classmethod

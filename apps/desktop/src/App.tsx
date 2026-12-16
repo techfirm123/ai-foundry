@@ -1,16 +1,22 @@
 import { useEffect, useState } from "react";
+
+import ModelLaboratory from "./components/ModelLaboratory";
+
 import {
   getCoreRuntimeStatus,
   type CoreRuntimeStatus,
 } from "./lib/core-runtime";
+
 import "./App.css";
+
+type WorkspacePage = "overview" | "models";
 
 const modules = [
   {
     number: "01",
     title: "Model Laboratory",
     description: "Connect providers, discover models and experiment with inference.",
-    status: "UPCOMING",
+    status: "AVAILABLE",
     symbol: "◈",
   },
   {
@@ -111,6 +117,9 @@ const runtimeDotColors: Record<RuntimeVisualState, string> = {
 };
 
 function App() {
+  const [activePage, setActivePage] =
+    useState<WorkspacePage>("overview");
+
   const [coreStatus, setCoreStatus] =
     useState<CoreRuntimeStatus | null>(null);
 
@@ -178,30 +187,48 @@ function App() {
         <div className="sidebar-section-label">WORKSPACE</div>
 
         <nav className="navigation" aria-label="Main navigation">
-          <button className="nav-item active" type="button" aria-current="page">
+          <button
+            className={`nav-item ${
+              activePage === "overview" ? "active" : ""
+            }`}
+            type="button"
+            aria-current={activePage === "overview" ? "page" : undefined}
+            onClick={() => setActivePage("overview")}
+          >
             <span className="nav-symbol">◫</span>
             Overview
           </button>
-          <button className="nav-item" type="button" disabled>
+
+          <button
+            className={`nav-item ${
+              activePage === "models" ? "active" : ""
+            }`}
+            type="button"
+            aria-current={activePage === "models" ? "page" : undefined}
+            onClick={() => setActivePage("models")}
+          >
             <span className="nav-symbol">◈</span>
             Model Laboratory
-            <span className="nav-lock">·</span>
           </button>
+
           <button className="nav-item" type="button" disabled>
             <span className="nav-symbol">◎</span>
             Agent Laboratory
             <span className="nav-lock">·</span>
           </button>
+
           <button className="nav-item" type="button" disabled>
             <span className="nav-symbol">⌘</span>
             Context & Memory
             <span className="nav-lock">·</span>
           </button>
+
           <button className="nav-item" type="button" disabled>
             <span className="nav-symbol">⑂</span>
             Workflows
             <span className="nav-lock">·</span>
           </button>
+
           <button className="nav-item" type="button" disabled>
             <span className="nav-symbol">⌁</span>
             Observability
@@ -221,99 +248,120 @@ function App() {
       <section className="main-panel">
         <header className="topbar">
           <div className="breadcrumb">
-            WORKSPACE <span>/</span> OVERVIEW
+            WORKSPACE <span>/</span>{" "}
+            {activePage === "overview" ? "OVERVIEW" : "MODEL LABORATORY"}
           </div>
+
           <div className="topbar-status">
             <span className="status-dot" />
-            FOUNDATION PHASE
+            {activePage === "overview"
+              ? "FOUNDATION PHASE"
+              : "LOCAL INFERENCE"}
           </div>
         </header>
 
         <div className="workspace-content">
-          <section className="hero">
-            <div className="eyebrow">
-              <span className="eyebrow-line" />
-              PERSONAL AI ENGINEERING PLATFORM
-            </div>
+          {activePage === "overview" ? (
+            <>
+              <section className="hero">
+                <div className="eyebrow">
+                  <span className="eyebrow-line" />
+                  PERSONAL AI ENGINEERING PLATFORM
+                </div>
 
-            <h1>
-              Build with intelligence.
-              <br />
-              <span>Understand every layer.</span>
-            </h1>
+                <h1>
+                  Build with intelligence.
+                  <br />
+                  <span>Understand every layer.</span>
+                </h1>
 
-            <p className="hero-description">
-              Your engineering environment for exploring models, building
-              intelligent systems and turning ideas into working applications.
-            </p>
+                <p className="hero-description">
+                  Your engineering environment for exploring models, building
+                  intelligent systems and turning ideas into working
+                  applications.
+                </p>
 
-            <div className="hero-meta">
-              <div className="phase-indicator">
-                <span className="phase-dot" />
-                FOUNDATION MILESTONE
-              </div>
-              <span className="meta-divider" />
-              <span className="meta-text">LOCAL DEVELOPMENT</span>
-            </div>
-          </section>
-
-          <section className="modules-section">
-            <div className="section-heading">
-              <div>
-                <div className="section-kicker">THE PLATFORM</div>
-                <h2>Engineering modules</h2>
-              </div>
-              <span className="module-count">06 MODULES</span>
-            </div>
-
-            <div className="module-grid">
-              {modules.map((module) => (
-                <article className="module-card" key={module.number}>
-                  <div className="module-card-top">
-                    <span className="module-symbol">{module.symbol}</span>
-                    <span className="module-number">{module.number}</span>
+                <div className="hero-meta">
+                  <div className="phase-indicator">
+                    <span className="phase-dot" />
+                    FOUNDATION MILESTONE
                   </div>
+                  <span className="meta-divider" />
+                  <span className="meta-text">LOCAL DEVELOPMENT</span>
+                </div>
+              </section>
 
-                  <h3>{module.title}</h3>
-                  <p>{module.description}</p>
-
-                  <div className="module-card-bottom">
-                    <span className="module-status">{module.status}</span>
-                    <span className="module-arrow">↗</span>
+              <section className="modules-section">
+                <div className="section-heading">
+                  <div>
+                    <div className="section-kicker">THE PLATFORM</div>
+                    <h2>Engineering modules</h2>
                   </div>
-                </article>
-              ))}
-            </div>
-          </section>
+                  <span className="module-count">06 MODULES</span>
+                </div>
 
-          <section className="runtime-panel">
-            <div className="runtime-icon">⌘</div>
+                <div className="module-grid">
+                  {modules.map((module) => (
+                    <article
+                      className="module-card"
+                      key={module.number}
+                    >
+                      <div className="module-card-top">
+                        <span className="module-symbol">
+                          {module.symbol}
+                        </span>
+                        <span className="module-number">
+                          {module.number}
+                        </span>
+                      </div>
 
-            <div className="runtime-copy">
-              <span className="runtime-label">FOUNDRY CORE</span>
-              <strong>{runtimeHeadlines[runtimeVisualState]}</strong>
-              <p>{runtimeMessage}</p>
-            </div>
+                      <h3>{module.title}</h3>
+                      <p>{module.description}</p>
 
-            <span
-              className="runtime-state"
-              style={runtimeBadgeStyles[runtimeVisualState]}
-              aria-live="polite"
-            >
-              <span
-                aria-hidden="true"
-                style={{
-                  display: "inline-block",
-                  width: 6,
-                  height: 6,
-                  marginRight: 7,
-                  borderRadius: "50%",
-                  backgroundColor: runtimeDotColors[runtimeVisualState],
-                }}
-              />
-              {runtimeLabels[runtimeVisualState]}
-            </span>
-          </section>
+                      <div className="module-card-bottom">
+                        <span className="module-status">
+                          {module.status}
+                        </span>
+                        <span className="module-arrow">↗</span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+
+              <section className="runtime-panel">
+                <div className="runtime-icon">⌘</div>
+
+                <div className="runtime-copy">
+                  <span className="runtime-label">FOUNDRY CORE</span>
+                  <strong>{runtimeHeadlines[runtimeVisualState]}</strong>
+                  <p>{runtimeMessage}</p>
+                </div>
+
+                <span
+                  className="runtime-state"
+                  style={runtimeBadgeStyles[runtimeVisualState]}
+                  aria-live="polite"
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      display: "inline-block",
+                      width: 6,
+                      height: 6,
+                      marginRight: 7,
+                      borderRadius: "50%",
+                      backgroundColor:
+                        runtimeDotColors[runtimeVisualState],
+                    }}
+                  />
+                  {runtimeLabels[runtimeVisualState]}
+                </span>
+              </section>
+            </>
+          ) : (
+            <ModelLaboratory />
+          )}
 
           <footer className="workspace-footer">
             <span>BUILD ANYTHING. UNDERSTAND EVERYTHING.</span>
