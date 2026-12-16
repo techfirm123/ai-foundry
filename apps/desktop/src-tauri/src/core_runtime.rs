@@ -11,6 +11,8 @@ use std::time::{Duration, Instant};
 #[cfg(debug_assertions)]
 use std::path::PathBuf;
 
+pub(crate) mod inference;
+
 const CORE_HOST: &str = "127.0.0.1";
 const CORE_PORT: u16 = 8765;
 
@@ -171,6 +173,77 @@ impl CoreRuntime {
     /// Performs an authenticated health check with the private token.
     pub fn authenticated_health_check(&self) -> Result<bool, String> {
         probe_core(&self.token)
+    }
+
+    /// Retrieves Ollama provider status from the authenticated Core API.
+    pub(crate) fn get_ollama_provider_status_json(&self) -> Result<serde_json::Value, String> {
+        self.get_core_api_json("/api/v1/providers/ollama")
+    }
+
+    /// Retrieves installed Ollama models from the authenticated Core API.
+    pub(crate) fn list_ollama_models_json(&self) -> Result<serde_json::Value, String> {
+        self.get_core_api_json("/api/v1/providers/ollama/models")
+    }
+
+    /// Performs an authenticated request to a fixed local Core API endpoint.
+    fn get_core_api_json(&self, endpoint: &str) -> Result<serde_json::Value, String> {
+        const CORE_API_BASE_URL: &str = "http://127.0.0.1:8765";
+
+        // Only explicitly supported internal endpoints are permitted.
+        if !matches!(
+            endpoint,
+            "/api/v1/providers/ollama" | "/api/v1/providers/ollama/models"
+        ) {
+            return Err("Unsupported Foundry Core API endpoint.".to_string());
+        }
+
+        let client = reqwest::blocking::Client::builder()
+            .timeout(Duration::from_secs(8))
+            .connect_timeout(Duration::from_secs(2))
+            .no_proxy()
+            .build()
+            .map_err(|error| format!("Unable to initialize Core API client: {error}"))?;
+
+        let response = client
+            .get(format!("{CORE_API_BASE_URL}{endpoint}"))
+            .bearer_auth(&self.token)
+            .send()
+            .map_err(|error| {
+                if error.is_timeout() {
+                    "Foundry Core API request timed out.".to_string()
+                } else if error.is_connect() {
+                    "Unable to connect to Foundry Core.".to_string()
+                } else {
+                    format!("Foundry Core API request failed: {error}")
+                }
+            })?;
+
+        let status = response.status();
+        let body = response
+            .text()
+            .map_err(|error| format!("Unable to read Foundry Core API response: {error}"))?;
+
+        if !status.is_success() {
+            let detail = serde_json::from_str::<serde_json::Value>(&body)
+                .ok()
+                .and_then(|value| {
+                    value
+                        .get("detail")
+                        .and_then(serde_json::Value::as_str)
+                        .map(str::to_string)
+                });
+
+            return Err(match status.as_u16() {
+                401 => "Foundry Core rejected desktop authentication.".to_string(),
+                503 => detail.unwrap_or_else(|| {
+                    "The requested provider is currently unavailable.".to_string()
+                }),
+                code => detail.unwrap_or_else(|| format!("Foundry Core returned HTTP {code}.")),
+            });
+        }
+
+        serde_json::from_str(&body)
+            .map_err(|error| format!("Foundry Core returned an invalid JSON response: {error}"))
     }
 
     /// Stops Foundry Core gracefully, with a bounded forced fallback.
