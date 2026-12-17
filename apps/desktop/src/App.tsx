@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import AgentWorkspace from "./components/AgentWorkspace"
 import ModelLaboratory from "./components/ModelLaboratory";
 
 import {
@@ -9,7 +10,7 @@ import {
 
 import "./App.css";
 
-type WorkspacePage = "overview" | "models";
+type WorkspacePage = "overview" | "models" | "agents";
 
 const modules = [
   {
@@ -23,7 +24,7 @@ const modules = [
     number: "02",
     title: "Agent Laboratory",
     description: "Design agents, instructions, execution lifecycles and tools.",
-    status: "PLANNED",
+    status: "AVAILABLE",
     symbol: "◎",
   },
   {
@@ -117,8 +118,7 @@ const runtimeDotColors: Record<RuntimeVisualState, string> = {
 };
 
 function App() {
-  const [activePage, setActivePage] =
-    useState<WorkspacePage>("overview");
+  const [activePage, setActivePage] = useState<WorkspacePage>("overview");
 
   const [coreStatus, setCoreStatus] =
     useState<CoreRuntimeStatus | null>(null);
@@ -173,6 +173,18 @@ function App() {
     ? "Unable to retrieve runtime status from the desktop application."
     : (coreStatus?.message ?? "Checking the managed local runtime.");
 
+  const pageLabels: Record<WorkspacePage, string> = {
+    overview: "OVERVIEW",
+    models: "MODEL LABORATORY",
+    agents: "AGENT LABORATORY",
+  };
+
+  const topbarLabels: Record<WorkspacePage, string> = {
+    overview: "FOUNDATION PHASE",
+    models: "LOCAL INFERENCE",
+    agents: "AGENT ENGINEERING",
+  };
+
   return (
     <main className="foundry-shell">
       <aside className="sidebar">
@@ -188,9 +200,7 @@ function App() {
 
         <nav className="navigation" aria-label="Main navigation">
           <button
-            className={`nav-item ${
-              activePage === "overview" ? "active" : ""
-            }`}
+            className={`nav-item ${activePage === "overview" ? "active" : ""}`}
             type="button"
             aria-current={activePage === "overview" ? "page" : undefined}
             onClick={() => setActivePage("overview")}
@@ -200,9 +210,7 @@ function App() {
           </button>
 
           <button
-            className={`nav-item ${
-              activePage === "models" ? "active" : ""
-            }`}
+            className={`nav-item ${activePage === "models" ? "active" : ""}`}
             type="button"
             aria-current={activePage === "models" ? "page" : undefined}
             onClick={() => setActivePage("models")}
@@ -211,10 +219,14 @@ function App() {
             Model Laboratory
           </button>
 
-          <button className="nav-item" type="button" disabled>
+          <button
+            className={`nav-item ${activePage === "agents" ? "active" : ""}`}
+            type="button"
+            aria-current={activePage === "agents" ? "page" : undefined}
+            onClick={() => setActivePage("agents")}
+          >
             <span className="nav-symbol">◎</span>
             Agent Laboratory
-            <span className="nav-lock">·</span>
           </button>
 
           <button className="nav-item" type="button" disabled>
@@ -248,15 +260,12 @@ function App() {
       <section className="main-panel">
         <header className="topbar">
           <div className="breadcrumb">
-            WORKSPACE <span>/</span>{" "}
-            {activePage === "overview" ? "OVERVIEW" : "MODEL LABORATORY"}
+            WORKSPACE <span>/</span> {pageLabels[activePage]}
           </div>
 
           <div className="topbar-status">
             <span className="status-dot" />
-            {activePage === "overview"
-              ? "FOUNDATION PHASE"
-              : "LOCAL INFERENCE"}
+            {topbarLabels[activePage]}
           </div>
         </header>
 
@@ -302,26 +311,17 @@ function App() {
 
                 <div className="module-grid">
                   {modules.map((module) => (
-                    <article
-                      className="module-card"
-                      key={module.number}
-                    >
+                    <article className="module-card" key={module.number}>
                       <div className="module-card-top">
-                        <span className="module-symbol">
-                          {module.symbol}
-                        </span>
-                        <span className="module-number">
-                          {module.number}
-                        </span>
+                        <span className="module-symbol">{module.symbol}</span>
+                        <span className="module-number">{module.number}</span>
                       </div>
 
                       <h3>{module.title}</h3>
                       <p>{module.description}</p>
 
                       <div className="module-card-bottom">
-                        <span className="module-status">
-                          {module.status}
-                        </span>
+                        <span className="module-status">{module.status}</span>
                         <span className="module-arrow">↗</span>
                       </div>
                     </article>
@@ -351,16 +351,17 @@ function App() {
                       height: 6,
                       marginRight: 7,
                       borderRadius: "50%",
-                      backgroundColor:
-                        runtimeDotColors[runtimeVisualState],
+                      backgroundColor: runtimeDotColors[runtimeVisualState],
                     }}
                   />
                   {runtimeLabels[runtimeVisualState]}
                 </span>
               </section>
             </>
-          ) : (
+          ) : activePage === "models" ? (
             <ModelLaboratory />
+          ) : (
+            <AgentWorkspace />
           )}
 
           <footer className="workspace-footer">

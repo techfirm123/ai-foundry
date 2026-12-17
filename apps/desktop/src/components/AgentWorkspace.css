@@ -1,0 +1,66 @@
+.agent-workspace {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.agent-workspace-tabs {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #e7e8ee;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.agent-workspace-tabs button {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: #858a98;
+  background: transparent;
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    background 140ms ease,
+    border-color 140ms ease;
+}
+
+.agent-workspace-tabs button:hover {
+  color: #655db6;
+  background: #faf9ff;
+}
+
+.agent-workspace-tabs button.active {
+  border-color: #e3e0fa;
+  color: #655db6;
+  background: #f3f1ff;
+}
+
+.agent-workspace-tabs button > span {
+  font-size: 14px;
+}
+
+@media (max-width: 520px) {
+  .agent-workspace-tabs {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .agent-workspace-tabs button {
+    justify-content: center;
+    padding: 0 7px;
+    font-size: 8px;
+  }
+}
