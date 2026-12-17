@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 #[cfg(debug_assertions)]
 use std::path::PathBuf;
 
+pub(crate) mod agent_execution;
 pub(crate) mod inference;
 
 const CORE_HOST: &str = "127.0.0.1";
@@ -246,6 +247,103 @@ impl CoreRuntime {
             .map_err(|error| format!("Foundry Core returned an invalid JSON response: {error}"))
     }
 
+    /// Performs a narrowly allowlisted authenticated agent-management request.
+    ///
+    /// The runtime token remains inside CoreRuntime and is never returned
+    /// to the frontend or exposed through Tauri IPC.
+    pub(crate) fn request_agent_api_json(
+        &self,
+        method: reqwest::Method,
+        endpoint: &str,
+        query: &[(String, String)],
+        payload: Option<&serde_json::Value>,
+    ) -> Result<serde_json::Value, String> {
+        if !is_supported_agent_api_request(&method, endpoint) {
+            return Err("Unsupported Foundry Core agent API request.".to_string());
+        }
+
+        if !query.is_empty() {
+            if endpoint != "/api/v1/agents" || method != reqwest::Method::GET {
+                return Err("Query parameters are not supported for this endpoint.".to_string());
+            }
+
+            if query
+                .iter()
+                .any(|(key, _)| !matches!(key.as_str(), "status" | "limit" | "offset"))
+            {
+                return Err("Unsupported agent API query parameter.".to_string());
+            }
+        }
+
+        let requires_payload = method == reqwest::Method::POST || method == reqwest::Method::PUT;
+
+        if requires_payload != payload.is_some() {
+            return Err("Invalid agent API request payload.".to_string());
+        }
+
+        const CORE_API_BASE_URL: &str = "http://127.0.0.1:8765";
+
+        let client = reqwest::blocking::Client::builder()
+            .timeout(Duration::from_secs(8))
+            .connect_timeout(Duration::from_secs(2))
+            .no_proxy()
+            .build()
+            .map_err(|error| format!("Unable to initialize Core API client: {error}"))?;
+
+        let mut request = client
+            .request(method, format!("{CORE_API_BASE_URL}{endpoint}"))
+            .bearer_auth(&self.token);
+
+        if !query.is_empty() {
+            request = request.query(query);
+        }
+
+        if let Some(payload) = payload {
+            request = request.json(payload);
+        }
+
+        let response = request.send().map_err(|error| {
+            if error.is_timeout() {
+                "Foundry Core agent API request timed out.".to_string()
+            } else if error.is_connect() {
+                "Unable to connect to Foundry Core.".to_string()
+            } else {
+                format!("Foundry Core agent API request failed: {error}")
+            }
+        })?;
+
+        let status = response.status();
+        let body = response
+            .text()
+            .map_err(|error| format!("Unable to read Foundry Core response: {error}"))?;
+
+        if !status.is_success() {
+            let detail = serde_json::from_str::<serde_json::Value>(&body)
+                .ok()
+                .and_then(|value| {
+                    value
+                        .get("detail")
+                        .and_then(serde_json::Value::as_str)
+                        .map(str::to_string)
+                });
+
+            return Err(match status.as_u16() {
+                401 => "Foundry Core rejected desktop authentication.".to_string(),
+                503 => detail.unwrap_or_else(|| {
+                    "Foundry Core service is currently unavailable.".to_string()
+                }),
+                code => detail.unwrap_or_else(|| format!("Foundry Core returned HTTP {code}.")),
+            });
+        }
+
+        if body.trim().is_empty() {
+            return Ok(serde_json::Value::Null);
+        }
+
+        serde_json::from_str(&body)
+            .map_err(|error| format!("Foundry Core returned invalid JSON: {error}"))
+    }
+
     /// Stops Foundry Core gracefully, with a bounded forced fallback.
     pub fn shutdown(&self) -> Result<(), String> {
         let child = {
@@ -311,6 +409,47 @@ fn generate_runtime_token() -> Result<String, String> {
     }
 
     Ok(token)
+}
+
+/// Restricts the authenticated agent bridge to known API operations.
+fn is_supported_agent_api_request(method: &reqwest::Method, endpoint: &str) -> bool {
+    const AGENTS_ENDPOINT: &str = "/api/v1/agents";
+
+    if endpoint == AGENTS_ENDPOINT {
+        return method == reqwest::Method::GET || method == reqwest::Method::POST;
+    }
+
+    let Some(path) = endpoint.strip_prefix("/api/v1/agents/") else {
+        return false;
+    };
+
+    let mut segments = path.split('/');
+
+    let Some(agent_id) = segments.next() else {
+        return false;
+    };
+
+    if !is_generated_agent_id(agent_id) {
+        return false;
+    }
+
+    match (segments.next(), segments.next()) {
+        (None, None) => method == reqwest::Method::GET || method == reqwest::Method::PUT,
+        (Some("activate" | "archive"), None) => method == reqwest::Method::POST,
+        _ => false,
+    }
+}
+
+/// Accepts only IDs generated by the Agent service.
+fn is_generated_agent_id(agent_id: &str) -> bool {
+    let Some(suffix) = agent_id.strip_prefix("agent-") else {
+        return false;
+    };
+
+    suffix.len() == 32
+        && suffix
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
 /// Creates a dedicated process group for the Core process on Unix.
@@ -702,7 +841,10 @@ fn terminate_child(
 
 #[cfg(test)]
 mod tests {
-    use super::{CoreRuntimeState, CoreRuntimeStatus, generate_runtime_token, probe_core_at};
+    use super::{
+        CoreRuntimeState, CoreRuntimeStatus, generate_runtime_token,
+        is_supported_agent_api_request, probe_core_at,
+    };
 
     #[cfg(unix)]
     use super::{CoreRuntime, TerminationMode, configure_core_process_group, terminate_child};
@@ -733,6 +875,80 @@ mod tests {
         let second = generate_runtime_token().expect("second token should be generated");
 
         assert_ne!(first, second);
+    }
+
+    #[test]
+    fn agent_api_allowlist_accepts_supported_collection_operations() {
+        assert!(is_supported_agent_api_request(
+            &reqwest::Method::GET,
+            "/api/v1/agents"
+        ));
+
+        assert!(is_supported_agent_api_request(
+            &reqwest::Method::POST,
+            "/api/v1/agents"
+        ));
+    }
+
+    #[test]
+    fn agent_api_allowlist_rejects_unsupported_collection_operations() {
+        assert!(!is_supported_agent_api_request(
+            &reqwest::Method::DELETE,
+            "/api/v1/agents"
+        ));
+
+        assert!(!is_supported_agent_api_request(
+            &reqwest::Method::PUT,
+            "/api/v1/agents"
+        ));
+    }
+
+    #[test]
+    fn agent_api_allowlist_accepts_supported_resource_operations() {
+        let agent_id = "agent-0123456789abcdef0123456789abcdef";
+
+        assert!(is_supported_agent_api_request(
+            &reqwest::Method::GET,
+            &format!("/api/v1/agents/{agent_id}")
+        ));
+
+        assert!(is_supported_agent_api_request(
+            &reqwest::Method::PUT,
+            &format!("/api/v1/agents/{agent_id}")
+        ));
+
+        assert!(is_supported_agent_api_request(
+            &reqwest::Method::POST,
+            &format!("/api/v1/agents/{agent_id}/activate")
+        ));
+
+        assert!(is_supported_agent_api_request(
+            &reqwest::Method::POST,
+            &format!("/api/v1/agents/{agent_id}/archive")
+        ));
+    }
+
+    #[test]
+    fn agent_api_allowlist_rejects_arbitrary_paths_and_methods() {
+        assert!(!is_supported_agent_api_request(
+            &reqwest::Method::GET,
+            "/api/v1/admin"
+        ));
+
+        assert!(!is_supported_agent_api_request(
+            &reqwest::Method::DELETE,
+            "/api/v1/agents/agent-0123456789abcdef0123456789abcdef"
+        ));
+
+        assert!(!is_supported_agent_api_request(
+            &reqwest::Method::POST,
+            "/api/v1/agents/agent-0123456789abcdef0123456789abcdef/delete"
+        ));
+
+        assert!(!is_supported_agent_api_request(
+            &reqwest::Method::GET,
+            "/api/v1/agents/../admin"
+        ));
     }
 
     #[test]

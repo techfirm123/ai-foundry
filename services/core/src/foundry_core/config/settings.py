@@ -1,6 +1,7 @@
 """Typed application settings."""
 
 import ipaddress
+import os
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -13,6 +14,33 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 CORE_ROOT = Path(__file__).resolve().parents[3]
+
+APP_DATA_DIRECTORY_NAME = "com.aifoundry.desktop"
+
+
+def default_data_dir() -> Path:
+    """Resolve the per-user application data directory."""
+
+    if sys.platform == "darwin":
+        root = Path.home() / "Library" / "Application Support"
+
+    elif sys.platform == "win32":
+        root = Path(
+            os.environ.get(
+                "APPDATA",
+                str(Path.home() / "AppData" / "Roaming"),
+            )
+        )
+
+    else:
+        root = Path(
+            os.environ.get(
+                "XDG_DATA_HOME",
+                str(Path.home() / ".local" / "share"),
+            )
+        )
+
+    return (root / APP_DATA_DIRECTORY_NAME).resolve()
 
 
 def validate_loopback_url(value: str) -> str:
@@ -72,12 +100,26 @@ class Settings(BaseSettings):
 
     ollama_base_url: str = "http://127.0.0.1:11434"
 
+    data_dir: Path = Field(default_factory=default_data_dir)
+
     @field_validator("ollama_base_url")
     @classmethod
     def validate_ollama_base_url(cls, value: str) -> str:
         """Prevent non-loopback provider endpoints."""
 
         return validate_loopback_url(value)
+
+    @field_validator("data_dir")
+    @classmethod
+    def validate_data_dir(cls, value: Path) -> Path:
+        """Require an absolute application data directory."""
+
+        normalized = value.expanduser()
+
+        if not normalized.is_absolute():
+            raise ValueError("FOUNDRY_DATA_DIR must be an absolute path.")
+
+        return normalized.resolve()
 
     @field_validator("runtime_token")
     @classmethod
