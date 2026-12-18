@@ -51,3 +51,12 @@ logs/
 
 # Generated Foundry Core sidecars
 /apps/desktop/src-tauri/binaries/foundry-core-*
+
+# Gradle
+.gradle/
+**/.gradle/
+*.class
+
+# Java
+hs_err_pid*
+replay_pid*

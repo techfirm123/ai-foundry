@@ -27,12 +27,14 @@ Use uv independently for Python dependency and environment management.
 ## Consequences
 
 Positive:
+
 - One repository for architecture and implementation.
 - Easier cross-component development.
 - Independent frontend and backend testing.
 - Shared version control and documentation.
 
 Trade-offs:
+
 - Separate dependency systems.
 - Additional workspace configuration.
 - CI must validate multiple technology stacks.

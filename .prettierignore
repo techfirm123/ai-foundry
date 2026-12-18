@@ -1,0 +1,15 @@
+node_modules/
+**/node_modules/
+
+.gradle/
+**/.gradle/
+
+**/build/
+**/dist/
+**/target/
+
+pnpm-lock.yaml
+
+# Legacy implementation: preserve as-is.
+apps/desktop/
+services/core/
