@@ -1,0 +1,104 @@
+
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.2.1'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'com.diffplug.spotless' version '8.12.0'
+}
+
+group = 'com.aifoundry'
+version = '0.1.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+
+    implementation 'org.springframework.boot:spring-boot-starter-jackson'
+    implementation 'org.xerial:sqlite-jdbc'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+}
+
+spotless {
+    java {
+        target 'src/**/*.java'
+
+        googleJavaFormat('2.0.0')
+            .maxLineLength(100)
+            .cleanup(false)
+    }
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+def repositoryRoot = rootProject.projectDir.toPath()
+    .resolve('../..')
+    .normalize()
+    .toFile()
+
+def frontendDist = new File(repositoryRoot, 'apps/web/dist')
+
+tasks.register('frontendBuild', Exec) {
+    group = 'build'
+    description = 'Builds the AI Foundry React frontend.'
+
+    workingDir repositoryRoot
+    commandLine 'pnpm', '--filter', '@foundry/web', 'build'
+
+    inputs.files(
+        fileTree(new File(repositoryRoot, 'apps/web/src')),
+        fileTree(new File(repositoryRoot, 'apps/web')) {
+            include 'package.json'
+            include 'index.html'
+            include 'vite.config.ts'
+            include 'tsconfig.json'
+        },
+        new File(repositoryRoot, 'package.json'),
+        new File(repositoryRoot, 'pnpm-lock.yaml'),
+        new File(repositoryRoot, 'pnpm-workspace.yaml')
+    )
+
+    outputs.dir frontendDist
+}
+
+def generatedFrontendResources =
+    layout.buildDirectory.dir('generated/resources')
+
+tasks.register('copyFrontendAssets', Copy) {
+    group = 'build'
+    description = 'Copies the React production build into Spring Boot static resources.'
+
+    dependsOn tasks.named('frontendBuild')
+
+    from frontendDist
+    into layout.buildDirectory.dir('generated/resources/static')
+}
+
+sourceSets {
+    main {
+        resources {
+            srcDir generatedFrontendResources
+        }
+    }
+}
+
+tasks.named('processResources') {
+    dependsOn tasks.named('copyFrontendAssets')
+}
+
+tasks.named('bootJar') {
+    archiveFileName = 'foundry-runtime.jar'
+}

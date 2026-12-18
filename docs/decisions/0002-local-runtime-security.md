@@ -25,17 +25,20 @@ The runtime must not be unintentionally exposed to other machines.
 ## Implementation
 
 FND-001:
+
 - Loopback-only Core configuration.
 - Desktop Content Security Policy.
 - Environment-based configuration.
 
 FND-002:
+
 - Per-launch authentication.
 - Managed process lifecycle.
 - Health monitoring.
 - Graceful shutdown.
 
 Future milestones:
+
 - Tool permissions.
 - Execution sandboxing.
 - Audit events.

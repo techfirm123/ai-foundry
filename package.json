@@ -11,6 +11,22 @@
     "desktop:dev": "pnpm --filter @foundry/desktop exec tauri dev",
     "desktop:typecheck": "pnpm --filter @foundry/desktop exec tsc --noEmit",
     "desktop:web:build": "pnpm --filter @foundry/desktop build",
-    "desktop:build": "pnpm --filter @foundry/desktop exec tauri build"
+    "desktop:build": "pnpm --filter @foundry/desktop exec tauri build",
+    "web:dev": "pnpm --filter @foundry/web dev",
+    "web:typecheck": "pnpm --filter @foundry/web typecheck",
+    "web:build": "pnpm --filter @foundry/web build",
+    "runtime:bootRun": "gradle -p services/runtime bootRun --args='--spring.profiles.active=dev'",
+    "runtime:test": "gradle -p services/runtime test",
+    "runtime:build": "gradle -p services/runtime clean bootJar",
+    "runtime:clean": "gradle -p services/runtime clean",
+    "format:web": "prettier --write \"apps/web/**/*.{ts,tsx,css,html,json}\" \"services/runtime/src/main/resources/**/*.yml\" \"docs/**/*.md\" \"README.md\" \"package.json\" \"pnpm-workspace.yaml\"",
+    "format:web:check": "prettier --check \"apps/web/**/*.{ts,tsx,css,html,json}\" \"services/runtime/src/main/resources/**/*.yml\" \"docs/**/*.md\" \"README.md\" \"package.json\" \"pnpm-workspace.yaml\"",
+    "format:java": "gradle -p services/runtime spotlessApply",
+    "format:java:check": "gradle -p services/runtime spotlessCheck",
+    "format": "pnpm format:web && pnpm format:java",
+    "format:check": "pnpm format:web:check && pnpm format:java:check"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
   }
 }
