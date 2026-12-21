@@ -15,10 +15,14 @@ public class DatabaseConfiguration {
   private static final String DATABASE_FILENAME = "foundry.sqlite3";
 
   @Bean
-  public DataSource dataSource() {
-    Path databaseFile = resolveDatabaseFile();
+  public FoundryDatabaseLocation foundryDatabaseLocation() {
+    return new FoundryDatabaseLocation(resolveDatabaseFile());
+  }
 
-    // Never silently create a new, empty database.
+  @Bean
+  public DataSource dataSource(FoundryDatabaseLocation location) {
+    Path databaseFile = location.databaseFile();
+
     if (!Files.isRegularFile(databaseFile)) {
       throw new IllegalStateException(
           "The existing Foundry database was not found at: "

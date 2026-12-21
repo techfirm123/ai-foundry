@@ -8,18 +8,25 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 @Component
+@Order(1)
 public class DatabaseCompatibilityVerifier implements ApplicationRunner {
 
   private static final Logger log = LoggerFactory.getLogger(DatabaseCompatibilityVerifier.class);
 
-  private static final int SUPPORTED_SCHEMA_VERSION = 3;
+  private static final int SUPPORTED_SCHEMA_VERSION = 4;
 
   private static final Set<String> REQUIRED_TABLES =
-      Set.of("agent_definitions", "agent_executions", "agent_execution_events");
+      Set.of(
+          "agent_definitions",
+          "agent_executions",
+          "agent_execution_events",
+          "conversations",
+          "conversation_messages");
 
   private static final Set<String> REQUIRED_INDEXES =
       Set.of(
@@ -27,7 +34,9 @@ public class DatabaseCompatibilityVerifier implements ApplicationRunner {
           "idx_agent_definitions_updated",
           "idx_agent_executions_agent_created",
           "idx_agent_executions_state_updated",
-          "idx_agent_execution_events_execution_sequence");
+          "idx_agent_execution_events_execution_sequence",
+          "idx_conversations_updated",
+          "idx_conversation_messages_sequence");
 
   private static final Set<String> REQUIRED_TRIGGERS =
       Set.of("trg_agent_execution_events_no_update", "trg_agent_execution_events_no_delete");
@@ -60,7 +69,7 @@ public class DatabaseCompatibilityVerifier implements ApplicationRunner {
               + schemaVersion
               + ". Expected version: "
               + SUPPORTED_SCHEMA_VERSION
-              + ". No automatic migration will be performed.");
+              + ".");
     }
   }
 
