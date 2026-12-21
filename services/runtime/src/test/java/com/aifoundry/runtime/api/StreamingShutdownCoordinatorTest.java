@@ -10,40 +10,47 @@ import org.junit.jupiter.api.Test;
 class StreamingShutdownCoordinatorTest {
 
   @Test
-  void shouldRejectNewStreamsAfterShutdownStarts() {
+  void shouldRejectNewStreamsAndAllowActiveStreamToFinishDuringGracePeriod()
+      throws InterruptedException {
+
     StreamingShutdownCoordinator coordinator = new StreamingShutdownCoordinator();
     coordinator.start();
 
-    assertThat(coordinator.register(new StreamCancellation())).isTrue();
+    StreamCancellation activeStream = new StreamCancellation();
+    assertThat(coordinator.register(activeStream)).isTrue();
 
-    Thread shutdown = new Thread(coordinator::stop);
+    CountDownLatch shutdownFinished = new CountDownLatch(1);
+
+    Thread shutdown =
+        new Thread(() -> {
+          try {
+            coordinator.stop();
+          } finally {
+            shutdownFinished.countDown();
+          }
+        });
 
     shutdown.start();
 
     try {
-      // Wait until shutdown closes admission.
-      long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+      awaitShutdownAdmissionClosed(coordinator);
 
-      while (coordinator.isRunning() && System.nanoTime() < deadline) {
-        Thread.yield();
-      }
-
-      assertThat(coordinator.isRunning()).isFalse();
       assertThat(coordinator.register(new StreamCancellation())).isFalse();
 
-    } finally {
-      shutdown.interrupt();
+      coordinator.unregister(activeStream);
 
-      try {
-        shutdown.join(2_000);
-      } catch (InterruptedException exception) {
-        Thread.currentThread().interrupt();
-      }
+      assertThat(shutdownFinished.await(2, TimeUnit.SECONDS)).isTrue();
+      assertThat(activeStream.isCancelled()).isFalse();
+
+    } finally {
+      coordinator.unregister(activeStream);
+      shutdown.join(2_000);
     }
   }
 
   @Test
-  void shouldCancelStreamsThatExceedGracePeriod() throws Exception {
+  void shouldCancelStreamsThatExceedGracePeriod() throws InterruptedException {
+
     StreamingShutdownCoordinator coordinator = new StreamingShutdownCoordinator();
     coordinator.start();
 
@@ -70,12 +77,30 @@ class StreamingShutdownCoordinatorTest {
 
   @Test
   void shouldFinishImmediatelyWhenNoStreamsAreActive() {
+
     StreamingShutdownCoordinator coordinator = new StreamingShutdownCoordinator();
     coordinator.start();
 
+    long startedAt = System.nanoTime();
+
     coordinator.stop();
+
+    long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt);
 
     assertThat(coordinator.isRunning()).isFalse();
     assertThat(coordinator.register(new StreamCancellation())).isFalse();
+    assertThat(elapsedMillis).isLessThan(1_000);
+  }
+
+  private void awaitShutdownAdmissionClosed(StreamingShutdownCoordinator coordinator)
+      throws InterruptedException {
+
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+
+    while (coordinator.isRunning() && System.nanoTime() < deadline) {
+      Thread.sleep(5);
+    }
+
+    assertThat(coordinator.isRunning()).isFalse();
   }
 }

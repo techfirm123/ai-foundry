@@ -1,9 +1,14 @@
 package com.aifoundry.runtime.provider;
 
 public record GenerationOptions(
-    double temperature, double topP, int topK, Integer seed, int numPredict) {
+    Double temperature, Double topP, Integer topK, Integer seed, Integer numPredict) {
 
   public GenerationOptions {
+    temperature = temperature == null ? 0.7 : temperature;
+    topP = topP == null ? 0.9 : topP;
+    topK = topK == null ? 40 : topK;
+    numPredict = numPredict == null ? 512 : numPredict;
+
     if (!Double.isFinite(temperature) || temperature < 0.0 || temperature > 2.0) {
       throw new IllegalArgumentException("Temperature must be between 0 and 2.");
     }

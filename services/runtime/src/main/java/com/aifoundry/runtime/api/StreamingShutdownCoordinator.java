@@ -47,6 +47,8 @@ public class StreamingShutdownCoordinator implements SmartLifecycle {
 
   @Override
   public void stop() {
+    Set<StreamCancellation> streamsToCancel;
+
     synchronized (monitor) {
       if (!running && !accepting) {
         return;
@@ -57,13 +59,15 @@ public class StreamingShutdownCoordinator implements SmartLifecycle {
 
       waitForStreams(GRACE_PERIOD_SECONDS);
 
-      if (!activeStreams.isEmpty()) {
-        for (StreamCancellation cancellation : Set.copyOf(activeStreams)) {
-          cancellation.cancel();
-        }
+      streamsToCancel = Set.copyOf(activeStreams);
+    }
 
-        waitForStreams(CANCELLATION_WAIT_SECONDS);
-      }
+    for (StreamCancellation cancellation : streamsToCancel) {
+      cancellation.cancel();
+    }
+
+    synchronized (monitor) {
+      waitForStreams(CANCELLATION_WAIT_SECONDS);
     }
   }
 
