@@ -60,3 +60,6 @@ logs/
 # Java
 hs_err_pid*
 replay_pid*
+
+# Generated Java runtime output
+/services/runtime/bin/

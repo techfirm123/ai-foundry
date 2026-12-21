@@ -7,8 +7,8 @@ import java.time.ZoneOffset;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -22,7 +22,7 @@ public class ConversationMessageRepository {
   public ConversationMessageRepository(
       JdbcTemplate jdbcTemplate,
       JsonMapper jsonMapper,
-      DataSourceTransactionManager transactionManager) {
+      PlatformTransactionManager transactionManager) {
 
     this.jdbcTemplate = jdbcTemplate;
     this.jsonMapper = jsonMapper;
