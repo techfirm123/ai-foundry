@@ -1356,3 +1356,143 @@ textarea:disabled {
     transition-duration: 0.01ms !important;
   }
 }
+.completion-warning {
+  color: #e8bd72 !important;
+}
+
+.number-control select {
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: #111c2d;
+  color: #d9e3f5;
+  font-size: 10px;
+}
+
+.user-message-text {
+  white-space: pre-wrap;
+  line-height: 1.85;
+}
+
+/* Desktop: keep the workspace inside the viewport. */
+@media (min-width: 901px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .foundry-shell {
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .main-area {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .workspace-content {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .lab-heading {
+    flex: 0 0 auto;
+  }
+
+  .laboratory-layout {
+    min-height: 0;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .chat-panel {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .chat-toolbar,
+  .composer-area {
+    flex: 0 0 auto;
+  }
+
+  .conversation-area {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+
+  .message-list {
+    min-height: 100%;
+  }
+
+  .inspector-panel {
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+}
+
+/* Mobile and tablet: allow the overall page to scroll naturally. */
+@media (max-width: 900px) {
+  html,
+  body,
+  #root {
+    height: auto;
+    min-height: 100%;
+    overflow: auto;
+  }
+
+  .foundry-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .main-area {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .workspace-content {
+    display: block;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .laboratory-layout {
+    min-height: 620px;
+    overflow: visible;
+  }
+
+  .chat-panel {
+    min-height: 620px;
+    overflow: visible;
+  }
+
+  .conversation-area {
+    min-height: 380px;
+    overflow: visible;
+  }
+
+  .inspector-panel {
+    overflow: visible;
+  }
+}

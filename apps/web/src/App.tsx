@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import {
   ApiError,
@@ -11,6 +11,8 @@ import {
   type ProviderStatus,
   type StreamEvent,
 } from "./lib/api";
+
+const MarkdownMessage = lazy(() => import("./components/MarkdownMessage"));
 
 type RuntimeState = "checking" | "connected" | "disconnected";
 
@@ -74,6 +76,19 @@ function formatTokensPerSecond(metrics: CompletionMetrics | null): string {
   const tokensPerSecond = metrics.evalCount / (metrics.evalDuration / 1_000_000_000);
 
   return `${tokensPerSecond.toFixed(1)} tok/s`;
+}
+
+function formatCompletionReason(reason: string | null): string {
+  switch (reason) {
+    case "stop":
+      return "Completed";
+    case "length":
+      return "Token limit reached";
+    case "cancelled":
+      return "Stopped";
+    default:
+      return reason ? `Finished · ${reason}` : "Finished";
+  }
 }
 
 function App() {
@@ -521,13 +536,28 @@ function App() {
                             {message.role === "user" ? "YOU" : selectedModel || "MODEL"}
                           </div>
                           <div className="message-content">
-                            {message.content || (
+                            {message.content ? (
+                              message.role === "assistant" ? (
+                                <Suspense
+                                  fallback={
+                                    <span className="markdown-loading">
+                                      Preparing response renderer…
+                                    </span>
+                                  }
+                                >
+                                  <MarkdownMessage content={message.content} />
+                                </Suspense>
+                              ) : (
+                                <div className="user-message-text">{message.content}</div>
+                              )
+                            ) : (
                               <span className="thinking-indicator">
                                 <i />
                                 <i />
                                 <i />
                               </span>
                             )}
+
                             {message.role === "assistant" &&
                               isGenerating &&
                               message.id === messages[messages.length - 1]?.id &&
@@ -663,10 +693,12 @@ function App() {
                   </div>
                 </div>
 
-                {metrics?.doneReason && (
+                {metrics && (
                   <div className="completion-reason">
-                    <span>COMPLETION REASON</span>
-                    <strong>{metrics.doneReason}</strong>
+                    <span>GENERATION STATUS</span>
+                    <strong className={metrics.doneReason === "length" ? "completion-warning" : ""}>
+                      {formatCompletionReason(metrics.doneReason)}
+                    </strong>
                   </div>
                 )}
               </div>
@@ -738,22 +770,45 @@ function App() {
                       />
                     </label>
 
-                    <label className="number-control">
+                    <div className="number-control">
                       <span>Maximum output tokens</span>
+
+                      <select
+                        value={
+                          [512, 1024, 2048, 4096].includes(options.numPredict)
+                            ? String(options.numPredict)
+                            : "custom"
+                        }
+                        onChange={(event) => {
+                          if (event.target.value !== "custom") {
+                            updateOption("numPredict", Number(event.target.value));
+                          }
+                        }}
+                        disabled={isGenerating}
+                      >
+                        <option value="512">512 · Short</option>
+                        <option value="1024">1,024 · Medium</option>
+                        <option value="2048">2,048 · Long</option>
+                        <option value="4096">4,096 · Extended</option>
+                        <option value="custom">Custom value</option>
+                      </select>
+
                       <input
                         type="number"
                         min="1"
                         max="32768"
                         value={options.numPredict}
-                        onChange={(event) =>
-                          updateOption(
-                            "numPredict",
-                            Math.min(32768, Math.max(1, Number(event.target.value))),
-                          )
-                        }
+                        onChange={(event) => {
+                          const value = Number(event.target.value);
+                          if (Number.isInteger(value) && value >= 1 && value <= 32768) {
+                            updateOption("numPredict", value);
+                          }
+                        }}
                         disabled={isGenerating}
                       />
-                    </label>
+
+                      <small>Maximum number of tokens the model can generate.</small>
+                    </div>
 
                     <label className="number-control">
                       <span>

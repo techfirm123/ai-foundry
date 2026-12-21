@@ -1,0 +1,214 @@
+.markdown-message {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.markdown-message > :first-child {
+  margin-top: 0;
+}
+
+.markdown-message > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-message p {
+  margin: 0 0 14px;
+  line-height: 1.85;
+}
+
+.markdown-message h1,
+.markdown-message h2,
+.markdown-message h3,
+.markdown-message h4 {
+  margin: 24px 0 12px;
+  color: #edf1fa;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.markdown-message h1 {
+  font-size: 21px;
+}
+
+.markdown-message h2 {
+  font-size: 18px;
+}
+
+.markdown-message h3 {
+  font-size: 15px;
+}
+
+.markdown-message h4 {
+  font-size: 13px;
+}
+
+.markdown-message ul,
+.markdown-message ol {
+  margin: 10px 0 17px;
+  padding-left: 24px;
+}
+
+.markdown-message li {
+  margin: 6px 0;
+  padding-left: 4px;
+  line-height: 1.8;
+}
+
+.markdown-message li::marker {
+  color: #91aaff;
+}
+
+.markdown-message strong {
+  color: #f0f3ff;
+  font-weight: 700;
+}
+
+.markdown-message em {
+  color: #c5d0ec;
+}
+
+.markdown-message blockquote {
+  margin: 16px 0;
+  padding: 4px 0 4px 15px;
+  border-left: 3px solid #718bd0;
+  color: #9baac5;
+}
+
+.markdown-message blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.markdown-message :not(pre) > code {
+  padding: 2px 6px;
+  border: 1px solid rgba(145, 170, 220, 0.15);
+  border-radius: 4px;
+  background: #18243a;
+  color: #c4d2ff;
+  font-size: 0.9em;
+}
+
+.markdown-code-block {
+  margin: 17px 0;
+  overflow: hidden;
+  border: 1px solid rgba(145, 170, 220, 0.18);
+  border-radius: 8px;
+  background: #0b1220;
+}
+
+.markdown-code-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(145, 170, 220, 0.13);
+  background: #141f32;
+  color: #91a0ba;
+  font-size: 9px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.markdown-code-toolbar button {
+  padding: 5px 8px;
+  border: 1px solid rgba(145, 170, 220, 0.2);
+  border-radius: 4px;
+  background: #1d2b43;
+  color: #c3d0e8;
+  cursor: pointer;
+  font-size: 9px;
+  text-transform: none;
+}
+
+.markdown-code-toolbar button:hover {
+  border-color: rgba(145, 170, 255, 0.5);
+  background: #263958;
+}
+
+.markdown-code-block pre {
+  max-width: 100%;
+  margin: 0;
+  padding: 15px;
+  overflow-x: auto;
+  color: #d6e0f2;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 11px;
+  line-height: 1.7;
+  tab-size: 2;
+}
+
+.markdown-code-block pre code {
+  font-family: inherit;
+}
+
+.markdown-message table {
+  display: block;
+  width: 100%;
+  margin: 16px 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.markdown-message th,
+.markdown-message td {
+  min-width: 100px;
+  padding: 9px 11px;
+  border: 1px solid rgba(145, 170, 220, 0.17);
+  text-align: left;
+}
+
+.markdown-message th {
+  background: #19263d;
+  color: #e1e8f7;
+  font-weight: 700;
+}
+
+.markdown-message td {
+  color: #c4cee0;
+}
+
+.markdown-message hr {
+  margin: 22px 0;
+  border: 0;
+  border-top: 1px solid rgba(145, 170, 220, 0.17);
+}
+
+.markdown-message a {
+  color: #a9bcff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.markdown-message a:hover {
+  color: #d0dbff;
+}
+
+.markdown-message {
+  white-space: normal;
+}
+
+.markdown-loading {
+  color: #8192b0;
+  font-size: 10px;
+  animation: markdown-loading-pulse 1.2s ease-in-out infinite;
+}
+
+.markdown-code-block {
+  max-width: 100%;
+  contain: content;
+}
+
+.markdown-code-block pre {
+  overscroll-behavior-x: contain;
+}
+
+.markdown-code-toolbar button:focus-visible {
+  outline: 2px solid #a9baff;
+  outline-offset: 3px;
+}
+
+@keyframes markdown-loading-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
