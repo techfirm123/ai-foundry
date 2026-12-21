@@ -75,7 +75,7 @@ class FoundrySchemaMigratorTest {
         jdbcTemplate.queryForObject("SELECT content FROM agent_execution_events", String.class));
 
     assertEquals(0, count("conversations"));
-assertEquals(0, count("conversation_messages"));
+    assertEquals(0, count("conversation_messages"));
 
     assertEquals(0, foreignKeyViolationCount());
 
